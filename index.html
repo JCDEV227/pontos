@@ -1,0 +1,433 @@
+<!DOCTYPE html>
+<html lang="pt">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>VendaDoce — Sistema de Pontuação</title>
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=DM+Sans:wght@300;400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --pink:#d63b6e; --pink-mid:#f7b8ce; --dark:#1a1a1a; --dark2:#2a2a2a; --dark3:#3a3a3a;
+    --white:#fff; --gold:#f5c842; --silver:#b0b8c1; --bronze:#cd7f32;
+    --green:#2ecc71; --red:#e74c3c; --gray:#8a8a8a; --border:rgba(214,59,110,0.15);
+  }
+  *{box-sizing:border-box;margin:0;padding:0;}
+  body{font-family:'DM Sans',sans-serif;background:var(--dark);color:var(--white);min-height:100vh;}
+  .screen{display:none;}
+  /* LOGIN */
+  #loginScreen{min-height:100vh;display:none;align-items:center;justify-content:center;flex-direction:column;padding:40px 20px;}
+  #loginScreen.active{display:flex;}
+  .login-logo{font-family:'Syne',sans-serif;font-weight:800;font-size:28px;margin-bottom:8px;letter-spacing:-1px;}
+  .login-logo span{color:var(--pink);}
+  .login-sub{font-size:14px;color:var(--gray);margin-bottom:48px;}
+  .login-title{font-family:'Syne',sans-serif;font-weight:700;font-size:13px;color:var(--gray);letter-spacing:2px;text-transform:uppercase;margin-bottom:24px;}
+  .profile-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:14px;max-width:440px;width:100%;}
+  .profile-btn{background:var(--dark2);border:1.5px solid rgba(255,255,255,0.07);border-radius:16px;padding:28px 16px;text-align:center;cursor:pointer;transition:all 0.2s;position:relative;overflow:hidden;}
+  .profile-btn:hover{border-color:var(--pink);transform:translateY(-3px);}
+  .profile-icon{font-size:36px;margin-bottom:10px;display:block;}
+  .profile-name{font-family:'Syne',sans-serif;font-weight:700;font-size:15px;}
+  .profile-role{font-size:12px;color:var(--gray);margin-top:4px;}
+  /* APP */
+  #appScreen{min-height:100vh;}
+  #appScreen.active{display:block;}
+  .wrap{max-width:680px;margin:0 auto;padding:0 16px 60px;}
+  header{padding:28px 0 20px;border-bottom:1px solid var(--border);margin-bottom:28px;display:flex;align-items:center;gap:14px;}
+  .back-btn{background:none;border:none;color:var(--gray);font-size:22px;cursor:pointer;padding:0 4px;line-height:1;transition:color 0.15s;}
+  .back-btn:hover{color:var(--pink);}
+  .header-user{flex:1;}
+  .header-name{font-family:'Syne',sans-serif;font-weight:800;font-size:18px;}
+  .header-role{font-size:12px;color:var(--gray);margin-top:2px;}
+  .header-pts{font-family:'Syne',sans-serif;font-weight:800;font-size:28px;color:var(--pink);line-height:1;}
+  .header-pts-label{font-size:11px;color:var(--gray);text-align:right;}
+  .level-section{margin-bottom:28px;}
+  .level-info{display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;}
+  .level-badge{display:inline-block;padding:4px 14px;border-radius:100px;font-size:12px;font-weight:600;}
+  .level-min{background:rgba(138,138,138,0.15);color:var(--gray);}
+  .level-good{background:rgba(214,59,110,0.12);color:var(--pink-mid);}
+  .level-excellent{background:rgba(245,200,66,0.12);color:var(--gold);}
+  .level-below{background:rgba(231,76,60,0.1);color:var(--red);}
+  .level-next{font-size:12px;color:var(--gray);}
+  .progress-wrap{height:6px;background:rgba(255,255,255,0.07);border-radius:4px;overflow:hidden;}
+  .progress-fill{height:100%;background:linear-gradient(90deg,var(--pink),#ff6b9d);border-radius:4px;transition:width 0.5s ease;}
+  .section-title{font-family:'Syne',sans-serif;font-size:11px;font-weight:700;letter-spacing:2px;text-transform:uppercase;color:var(--gray);margin-bottom:14px;}
+  .add-section{margin-bottom:32px;}
+  .task-picker{background:var(--dark2);border:1px solid rgba(255,255,255,0.06);border-radius:14px;padding:18px;}
+  .task-picker select,.task-picker input[type=date]{width:100%;background:var(--dark3);border:1px solid rgba(255,255,255,0.08);color:var(--white);font-family:'DM Sans',sans-serif;font-size:14px;padding:11px 14px;border-radius:10px;outline:none;margin-bottom:10px;cursor:pointer;transition:border-color 0.15s;-webkit-appearance:none;}
+  .task-picker select:focus,.task-picker input:focus{border-color:var(--pink);}
+  .task-picker select option{background:#2a2a2a;}
+  .task-preview{display:flex;align-items:center;justify-content:space-between;padding:10px 14px;background:rgba(214,59,110,0.08);border:1px solid var(--border);border-radius:10px;margin-bottom:10px;font-size:13px;}
+  .task-preview-pts{font-family:'Syne',sans-serif;font-weight:800;font-size:18px;color:var(--pink);}
+  .task-preview-pts.neg{color:var(--red);}.task-preview-pts.bon{color:var(--gold);}
+  .reg-btn{width:100%;background:var(--pink);border:none;color:var(--white);font-family:'Syne',sans-serif;font-weight:700;font-size:15px;padding:14px;border-radius:10px;cursor:pointer;transition:opacity 0.15s,transform 0.1s;letter-spacing:0.5px;}
+  .reg-btn:hover{opacity:0.88;transform:translateY(-1px);}
+  .ranking-section{margin-bottom:32px;}
+  .rank-card{display:flex;align-items:center;gap:14px;padding:14px 16px;background:var(--dark2);border:1px solid rgba(255,255,255,0.05);border-radius:12px;margin-bottom:8px;transition:border-color 0.15s;}
+  .rank-card.is-me{border-color:var(--pink);background:rgba(214,59,110,0.06);}
+  .rank-pos{font-family:'Syne',sans-serif;font-weight:800;font-size:18px;min-width:28px;text-align:center;}
+  .rank-avatar{width:36px;height:36px;border-radius:50%;background:rgba(214,59,110,0.1);border:1.5px solid var(--border);display:flex;align-items:center;justify-content:center;font-family:'Syne',sans-serif;font-weight:800;font-size:13px;color:var(--pink);flex-shrink:0;}
+  .rank-info{flex:1;}
+  .rank-name{font-family:'Syne',sans-serif;font-weight:700;font-size:14px;}
+  .rank-role{font-size:11px;color:var(--gray);}
+  .rank-pts{font-family:'Syne',sans-serif;font-weight:800;font-size:20px;color:var(--pink);}
+  .rank-pts-lbl{font-size:10px;color:var(--gray);text-align:right;}
+  .you-tag{font-size:10px;font-weight:700;background:var(--pink);color:var(--white);padding:2px 8px;border-radius:20px;margin-left:6px;}
+  .history-section{margin-bottom:32px;}
+  .log-day-group{margin-bottom:14px;}
+  .log-day-label{font-size:11px;font-weight:600;letter-spacing:1.5px;text-transform:uppercase;color:var(--gray);margin-bottom:8px;}
+  .log-entry{display:flex;align-items:center;gap:10px;padding:10px 14px;border-radius:10px;background:var(--dark2);border:1px solid rgba(255,255,255,0.04);margin-bottom:6px;font-size:13px;}
+  .log-task{flex:1;line-height:1.4;}
+  .log-pts{font-family:'Syne',sans-serif;font-weight:700;font-size:14px;color:var(--pink);min-width:52px;text-align:right;}
+  .log-pts.neg{color:var(--red);}.log-pts.bon{color:var(--gold);}
+  .empty-log{font-size:13px;color:var(--gray);padding:12px 0;}
+  .month-row{display:flex;align-items:center;gap:10px;margin-bottom:24px;}
+  .month-row label{font-size:12px;color:var(--gray);}
+  .month-row select{background:var(--dark2);border:1px solid var(--border);color:var(--white);font-family:'DM Sans',sans-serif;font-size:13px;padding:7px 12px;border-radius:8px;cursor:pointer;outline:none;}
+  .toast{position:fixed;bottom:24px;left:50%;transform:translateX(-50%) translateY(80px);background:var(--dark2);border:1px solid var(--border);color:var(--white);padding:13px 24px;border-radius:40px;font-size:14px;font-weight:500;z-index:999;opacity:0;transition:all 0.3s ease;white-space:nowrap;pointer-events:none;}
+  .toast.show{transform:translateX(-50%) translateY(0);opacity:1;}
+  .toast .t-pts{color:var(--pink);font-weight:700;}
+  @media(max-width:480px){.profile-grid{grid-template-columns:repeat(2,1fr);gap:10px;}.profile-btn{padding:20px 10px;}.profile-icon{font-size:28px;}}
+</style>
+</head>
+<body>
+
+<div id="loginScreen" class="screen active">
+  <div class="login-logo">Venda<span>Doce</span></div>
+  <div class="login-sub">Sistema de Pontuação da Equipa</div>
+  <div class="login-title">Quem és tu?</div>
+  <div class="profile-grid" id="profileGrid"></div>
+</div>
+
+<div id="appScreen" class="screen">
+  <div class="wrap">
+    <header>
+      <button class="back-btn" onclick="logout()">←</button>
+      <div class="header-user">
+        <div class="header-name" id="hName"></div>
+        <div class="header-role" id="hRole"></div>
+      </div>
+      <div>
+        <div class="header-pts" id="hPts">0</div>
+        <div class="header-pts-label">pontos</div>
+      </div>
+    </header>
+
+    <div class="month-row">
+      <label>Mês:</label>
+      <select id="monthSelect" onchange="changeMonth()"></select>
+    </div>
+
+    <div class="level-section">
+      <div class="level-info">
+        <span class="level-badge" id="levelBadge"></span>
+        <span class="level-next" id="levelNext"></span>
+      </div>
+      <div class="progress-wrap"><div class="progress-fill" id="progressFill" style="width:0%"></div></div>
+    </div>
+
+    <div class="add-section">
+      <div class="section-title">✏️ Registar Entrega</div>
+      <div class="task-picker">
+        <select id="taskSelect" onchange="updatePreview()"></select>
+        <input type="date" id="taskDate">
+        <div class="task-preview">
+          <span id="previewLabel" style="color:#ccc;font-size:13px;">Selecciona uma tarefa</span>
+          <span class="task-preview-pts" id="previewPts">—</span>
+        </div>
+        <button class="reg-btn" id="regBtn" onclick="registerTask()">Registar ✓</button>
+      </div>
+    </div>
+
+    <div class="ranking-section">
+      <div class="section-title">🏆 Classificação</div>
+      <div id="rankingList"></div>
+    </div>
+
+    <div class="history-section">
+      <div class="section-title">📋 As Minhas Entregas</div>
+      <div id="historyList"></div>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+// ==================== SEU LINK DO GOOGLE SHEETS API ====================
+const SCRIPT_URL = "https://script.google.com/macros/s/AKfycbzAIN2afkNdfdMx3Gps4_Qnpa9xuX0Hzjc7fTe_tAApt-QuarR-qN5onzNVWKNqtPKj/exec"; 
+// =======================================================================
+
+const MEMBERS=[
+  {id:'sm', name:'Social Media',     role:'Gestão de Conteúdo', icon:'✍️', initials:'SM'},
+  {id:'ed', name:'Editor de Vídeo',  role:'Edição de Vídeo',    icon:'🎬', initials:'ED'},
+  {id:'tr', name:'Gestor de Tráfego',role:'Tráfego Pago',       icon:'📊', initials:'GT'},
+  {id:'des',name:'Designer',         role:'Design Visual',       icon:'🎨', initials:'DS'},
+];
+const TASKS={
+  sm:[
+    {id:'sm1',label:'Escrevi legenda de post simples',pts:1},
+    {id:'sm2',label:'Escrevi copy de carrossel completo',pts:2},
+    {id:'sm3',label:'Escrevi guião de vídeo',pts:3},
+    {id:'sm4',label:'Entreguei no prazo',pts:1},
+    {id:'sm5',label:'Publiquei no dia e hora certos',pts:1},
+    {id:'sm6',label:'Respondi DMs/comentários no dia',pts:1},
+    {id:'sm7',label:'🌟 Bónus: Post com +X visualizações',pts:2,bonus:true},
+    {id:'sm8',label:'🌟 Bónus: Post gerou encomendas',pts:3,bonus:true},
+    {id:'sm9',label:'⚠️ Penalidade: Atraso sem aviso',pts:-2,penalty:true},
+  ],
+  ed:[
+    {id:'ed1',label:'Editei Reels curto (até 30s)',pts:2},
+    {id:'ed2',label:'Editei Reels médio (30s–1min)',pts:3},
+    {id:'ed3',label:'Editei vídeo longo (+1min)',pts:4},
+    {id:'ed4',label:'Incluí legendas no vídeo',pts:1},
+    {id:'ed5',label:'Entreguei no prazo',pts:1},
+    {id:'ed6',label:'Aprovado sem revisão',pts:2},
+    {id:'ed7',label:'🌟 Bónus: Vídeo com +X visualizações',pts:2,bonus:true},
+    {id:'ed8',label:'🌟 Bónus: Cliente elogiou a edição',pts:2,bonus:true},
+    {id:'ed9',label:'⚠️ Penalidade: +2 rondas de revisão',pts:-1,penalty:true},
+    {id:'ed10',label:'⚠️ Penalidade: Atraso sem aviso',pts:-2,penalty:true},
+  ],
+  tr:[
+    {id:'tr1',label:'Lancei campanha no prazo',pts:3},
+    {id:'tr2',label:'Atingi o CPA definido',pts:2},
+    {id:'tr3',label:'Entreguei relatório no prazo',pts:1},
+    {id:'tr4',label:'Optimizei campanha activa',pts:2},
+    {id:'tr5',label:'🌟 Bónus: Resultado acima do esperado',pts:3,bonus:true},
+    {id:'tr6',label:'🌟 Bónus: CPA abaixo da meta',pts:2,bonus:true},
+    {id:'tr7',label:'⚠️ Penalidade: Campanha com erro evitável',pts:-2,penalty:true},
+    {id:'tr8',label:'⚠️ Penalidade: Atraso sem aviso',pts:-2,penalty:true},
+  ],
+  des:[
+    {id:'ds1',label:'Criei post simples (1 imagem)',pts:1},
+    {id:'ds2',label:'Criei carrossel completo',pts:3},
+    {id:'ds3',label:'Criei capa de Reels',pts:2},
+    {id:'ds4',label:'Criei capa de destaque',pts:1},
+    {id:'ds5',label:'Criei peça para anúncio pago',pts:3},
+    {id:'ds6',label:'Entreguei no prazo',pts:1},
+    {id:'ds7',label:'Aprovado sem revisão',pts:2},
+    {id:'ds8',label:'🌟 Bónus: Design destacado pelo cliente',pts:2,bonus:true},
+    {id:'ds9',label:'🌟 Bónus: Peça usada em campanha com bom resultado',pts:3,bonus:true},
+    {id:'ds10',label:'⚠️ Penalidade: +2 rondas de revisão',pts:-1,penalty:true},
+    {id:'ds11',label:'⚠️ Penalidade: Atraso sem aviso',pts:-2,penalty:true},
+  ],
+};
+const LEVELS=[
+  {min:50,label:'🏆 Excelente',cls:'level-excellent',next:null},
+  {min:35,label:'✅ Bom',cls:'level-good',next:50},
+  {min:20,label:'▪️ Mínimo',cls:'level-min',next:35},
+  {min:0,label:'❌ Abaixo',cls:'level-below',next:20},
+];
+const MONTHS=['Janeiro','Fevereiro','Março','Abril','Maio','Junho','Julho','Agosto','Setembro','Outubro','Novembro','Dezembro'];
+
+let currentUser=null, currentMK=todayMK();
+let GLOBAL_LOGS=[]; 
+
+function pad(n){return String(n).padStart(2,'0');}
+function todayKey(){const d=new Date();return `${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`;}
+function todayMK(){const d=new Date();return `vd_${d.getFullYear()}_${pad(d.getMonth()+1)}`;}
+
+// Carrega os dados reais da Planilha e redesenha a tela
+async function loadCloudData() {
+  if(!currentUser) return;
+  try {
+    const res = await fetch(`${SCRIPT_URL}?_=${Date.now()}`);
+    if(res.ok){
+      GLOBAL_LOGS = await res.json();
+      renderApp();
+    }
+  } catch(err) {
+    console.error("Erro ao ler dados da planilha:", err);
+    showToast("Aviso: Falha ao carregar dados em tempo real.");
+  }
+}
+
+function getLog(uid, mk){
+  const parts = mk.split('_');
+  const targetAno = parts[1];
+  const targetMes = parts[2];
+  
+  return GLOBAL_LOGS.filter(e => {
+    if(e.uid !== uid) return false;
+    const [eAno, eMes] = e.date.split('-');
+    return eAno === targetAno && eMes === targetMes;
+  });
+}
+
+function getPts(uid, mk){
+  const parts = mk.split('_');
+  const targetAno = parts[1];
+  const targetMes = parts[2];
+
+  return GLOBAL_LOGS
+    .filter(e => {
+      if(e.uid !== uid) return false;
+      const [eAno, eMes] = e.date.split('-');
+      return eAno === targetAno && eMes === targetMes;
+    })
+    .reduce((s, e) => s + e.pts, 0);
+}
+
+function getLevel(pts){return LEVELS.find(l=>pts>=l.min)||LEVELS[LEVELS.length-1];}
+
+function renderLogin(){
+  document.getElementById('profileGrid').innerHTML=MEMBERS.map(m=>`
+    <div class="profile-btn" onclick="login('${m.id}')">
+      <span class="profile-icon">${m.icon}</span>
+      <div class="profile-name">${m.name}</div>
+      <div class="profile-role">${m.role}</div>
+    </div>`).join('');
+}
+
+async function login(id){
+  currentUser=MEMBERS.find(m=>m.id===id);
+  currentMK=todayMK();
+  document.getElementById('loginScreen').classList.remove('active');
+  document.getElementById('appScreen').classList.add('active');
+  populateMSel();
+  populateTSel();
+  document.getElementById('taskDate').value=todayKey();
+  
+  showToast("A sincronizar dados...");
+  renderApp(); 
+  await loadCloudData(); // Baixa os dados em tempo real ao fazer login
+}
+
+function logout(){
+  currentUser=null;
+  GLOBAL_LOGS=[];
+  document.getElementById('appScreen').classList.remove('active');
+  document.getElementById('loginScreen').classList.add('active');
+}
+
+function populateMSel(){
+  const sel=document.getElementById('monthSelect');sel.innerHTML='';
+  const now=new Date();
+  for(let i=0;i<6;i++){
+    const d=new Date(now.getFullYear(),now.getMonth()-i,1);
+    const key=`vd_${d.getFullYear()}_${pad(d.getMonth()+1)}`;
+    const opt=document.createElement('option');
+    opt.value=key;opt.text=`${MONTHS[d.getMonth()]} ${d.getFullYear()}`;
+    if(key===currentMK)opt.selected=true;
+    sel.appendChild(opt);
+  }
+}
+function changeMonth(){currentMK=document.getElementById('monthSelect').value;renderApp();}
+
+function populateTSel(){
+  document.getElementById('taskSelect').innerHTML=TASKS[currentUser.id].map(t=>
+    `<option value="${t.id}">${t.label} (${t.pts>0?'+':''}${t.pts} pts)</option>`).join('');
+  updatePreview();
+}
+function updatePreview(){
+  const t=TASKS[currentUser.id].find(t=>t.id===document.getElementById('taskSelect').value);
+  if(!t)return;
+  document.getElementById('previewLabel').textContent=t.label;
+  const el=document.getElementById('previewPts');
+  el.textContent=`${t.pts>0?'+':''}${t.pts} pts`;
+  el.className='task-preview-pts'+(t.pts<0?' neg':t.bonus?' bon':'');
+}
+
+async function registerTask(){
+  const sel=document.getElementById('taskSelect');
+  const date=document.getElementById('taskDate').value||todayKey();
+  const task=TASKS[currentUser.id].find(t=>t.id===sel.value);
+  if(!task)return;
+
+  const btn = document.getElementById('regBtn');
+  btn.disabled = true;
+  btn.textContent = "A enviar...";
+
+  const payload = {
+    uid: currentUser.id,
+    date: date,
+    taskId: task.id,
+    label: task.label,
+    pts: task.pts,
+    bonus: task.bonus || false,
+    penalty: task.penalty || false
+  };
+
+  try {
+    const response = await fetch(SCRIPT_URL, {
+      method: "POST",
+      mode: "cors",
+      body: JSON.stringify(payload)
+    });
+
+    showToast(`<span class="t-pts">${task.pts>0?'+':''}${task.pts} pts</span> enviado!`);
+    
+    const [y,m] = date.split('-');
+    currentMK = `vd_${y}_${m}`;
+    document.getElementById('monthSelect').value = currentMK;
+    
+    // Pequeno atraso para dar tempo ao servidor da Google processar a inserção antes de reler
+    setTimeout(async () => {
+      await loadCloudData();
+      btn.disabled = false;
+      btn.textContent = "Registar ✓";
+    }, 1200);
+
+  } catch(err) {
+    console.error(err);
+    showToast("Erro ao guardar na nuvem.");
+    btn.disabled = false;
+    btn.textContent = "Registar ✓";
+  }
+}
+
+function renderApp(){
+  if(!currentUser)return;
+  const pts=getPts(currentUser.id,currentMK);
+  const lv=getLevel(pts);
+  document.getElementById('hName').textContent=currentUser.name;
+  document.getElementById('hRole').textContent=currentUser.role;
+  document.getElementById('hPts').textContent=pts;
+  document.getElementById('levelBadge').textContent=lv.label;
+  document.getElementById('levelBadge').className=`level-badge ${lv.cls}`;
+  if(lv.next){
+    document.getElementById('levelNext').textContent=`Próximo nível: ${lv.next} pts`;
+    document.getElementById('progressFill').style.width=Math.min(100,Math.round((pts/lv.next)*100))+'%';
+  }else{
+    document.getElementById('levelNext').textContent='Nível máximo 🎉';
+    document.getElementById('progressFill').style.width='100%';
+  }
+  
+  // Quadro de Classificação Geral Dinâmico
+  const sorted=MEMBERS.map(m=>({...m,pts:getPts(m.id,currentMK)})).sort((a,b)=>b.pts-a.pts);
+  const medals=['🥇','🥈','🥉','4️⃣'];
+  document.getElementById('rankingList').innerHTML=sorted.map((m,i)=>`
+    <div class="rank-card ${m.id===currentUser.id?'is-me':''}">
+      <span class="rank-pos">${medals[i]}</span>
+      <div class="rank-avatar">${m.initials}</div>
+      <div class="rank-info">
+        <div class="rank-name">${m.name}${m.id===currentUser.id?'<span class="you-tag">Tu</span>':''}</div>
+        <div class="rank-role">${m.role}</div>
+      </div>
+      <div><div class="rank-pts">${m.pts}</div><div class="rank-pts-lbl">pts</div></div>
+    </div>`).join('');
+    
+  // Histórico Pessoal Dinâmico
+  const log=getLog(currentUser.id,currentMK);
+  if(!log.length){document.getElementById('historyList').innerHTML='<div class="empty-log">Ainda não registaste nenhuma entrega este mês.</div>';return;}
+  const byDate={};
+  log.forEach(e=>{if(!byDate[e.date])byDate[e.date]=[];byDate[e.date].push(e);});
+  document.getElementById('historyList').innerHTML=Object.keys(byDate).sort().reverse().map(date=>`
+    <div class="log-day-group">
+      <div class="log-day-label">${date.split('-').reverse().join('/')}</div>
+      ${byDate[date].map(e=>`
+        <div class="log-entry">
+          <span class="log-task">${e.label}</span>
+          <span class="log-pts ${e.pts<0?'neg':e.bonus?'bon':''}">${e.pts>0?'+':''}${e.pts} pts</span>
+        </div>`).join('')}
+    </div>`).join('');
+}
+
+let toastT;
+function showToast(msg){
+  const t=document.getElementById('toast');t.innerHTML=msg;t.classList.add('show');
+  clearTimeout(toastT);toastT=setTimeout(()=>t.classList.remove('show'),2600);
+}
+
+renderLogin();
+</script>
+</body>
+</html>
